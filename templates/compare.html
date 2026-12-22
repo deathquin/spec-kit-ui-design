@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>시안 비교</title>
+
+<!-- 이 JSON만 채운다. 나머지는 고치지 않는다. -->
+<script type="application/json" id="data">
+{
+  "feature": "기능 이름",
+  "screens": [
+    { "id": "screen-id", "name": "화면 이름" }
+  ],
+  "options": [
+    { "file": "a.html", "name": "A안", "summary": "한 줄 특징", "good": "잘 맞는 경우", "bad": "단점", "recommended": true },
+    { "file": "b.html", "name": "B안", "summary": "한 줄 특징", "good": "잘 맞는 경우", "bad": "단점" },
+    { "file": "c.html", "name": "C안", "summary": "한 줄 특징", "good": "잘 맞는 경우", "bad": "단점" }
+  ]
+}
+</script>
+
+<style>
+  :root {
+    --ground: #e9ebee;
+    --sheet: #ffffff;
+    --line: #c9ced4;
+    --ink: #16191d;
+    --muted: #545b64;
+    --pick: #1f4fd1;
+    --font: "Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font: 15px/1.6 var(--font);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 14px 24px;
+    background: var(--sheet);
+    border-bottom: 1px solid var(--line);
+  }
+  h1 { margin: 0 auto 0 0; font-size: 18px; line-height: 1.4; }
+  fieldset { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; border: 0; }
+  legend { float: left; padding: 0 8px 0 0; color: var(--muted); font-size: 14px; }
+  button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--sheet);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--muted); }
+  button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: #fff; }
+  :focus-visible { outline: 3px solid var(--pick); outline-offset: 2px; }
+
+  main { display: grid; gap: 24px; padding: 24px; }
+  main.side { grid-template-columns: repeat(var(--count, 3), minmax(0, 1fr)); }
+  article { min-width: 0; }
+  article[hidden] { display: none; }
+  .head { display: flex; align-items: baseline; gap: 10px; }
+  h2 { margin: 0; font-size: 17px; }
+  .rec { color: var(--pick); font-size: 14px; font-weight: 600; }
+  .head a { margin-left: auto; color: var(--muted); font-size: 14px; }
+  .summary { margin: 2px 0 12px; }
+  .frame {
+    position: relative;
+    height: var(--shown-height, 640px);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--sheet);
+  }
+  iframe { position: absolute; top: 0; left: 50%; border: 0; transform-origin: top center; background: #fff; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 12px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .error { margin: 24px; padding: 16px; border: 1px solid #b3261e; background: #fff; }
+
+  @media (max-width: 900px) {
+    header { position: static; padding: 14px 16px; }
+    main, main.side { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <fieldset id="screens"><legend>화면</legend></fieldset>
+  <fieldset id="widths"><legend>너비</legend></fieldset>
+  <fieldset id="views"><legend>보기</legend></fieldset>
+</header>
+<main id="main"></main>
+
+<script>
+(() => {
+  const main = document.getElementById('main');
+  let data;
+  try {
+    data = JSON.parse(document.getElementById('data').textContent);
+  } catch (e) {
+    main.innerHTML = '<p class="error">비교할 내용을 읽지 못했습니다. 파일 안의 JSON 형식을 확인하세요.</p>';
+    return;
+  }
+
+  const devices = [
+    { name: 'PC', w: 1280, h: 900 },
+    { name: '태블릿', w: 768, h: 1024 },
+    { name: '모바일', w: 375, h: 812 },
+  ];
+  const state = { screen: data.screens[0].id, device: devices[0], view: 'side' };
+
+  document.title = `${data.feature} 시안 비교`;
+  document.getElementById('title').textContent = `${data.feature} 시안 비교`;
+
+  const el = (tag, text, cls) => {
+    const n = document.createElement(tag);
+    if (text) n.textContent = text;
+    if (cls) n.className = cls;
+    return n;
+  };
+
+  const cards = data.options.map((o) => {
+    const card = el('article');
+    const head = el('div', '', 'head');
+    head.append(el('h2', o.name));
+    if (o.recommended) head.append(el('span', '추천', 'rec'));
+    const open = el('a', '새 창에서 열기');
+    open.target = '_blank';
+    head.append(open);
+    const frame = el('div', '', 'frame');
+    const view = el('iframe');
+    view.title = `${o.name} 시안`;
+    frame.append(view);
+    const dl = el('dl');
+    dl.append(el('dt', '잘 맞는 경우'), el('dd', o.good), el('dt', '단점'), el('dd', o.bad));
+    card.append(head, el('p', o.summary, 'summary'), frame, dl);
+    main.append(card);
+    return { o, card, frame, view, open };
+  });
+  main.style.setProperty('--count', data.options.length);
+
+  const fit = () => cards.forEach(({ frame, view, card }) => {
+    if (card.hidden) return;
+    const { w, h } = state.device;
+    const scale = Math.min(1, frame.clientWidth / w);
+    // 나란히 볼 때 세로가 너무 낮아지지 않게 더 긴 화면을 보여 준다
+    const shown = Math.max(h * scale, state.view === 'side' ? 400 : 0);
+    frame.style.setProperty('--shown-height', `${Math.round(shown)}px`);
+    view.style.width = `${w}px`;
+    view.style.height = `${Math.round(shown / scale)}px`;
+    view.style.transform = `translateX(-50%) scale(${scale})`;
+  });
+
+  const load = () => cards.forEach(({ o, view, open }) => {
+    const url = `${o.file}#${state.screen}`;
+    if (view.getAttribute('src') !== url) view.src = url;
+    open.href = url;
+  });
+
+  const show = () => {
+    main.className = state.view === 'side' ? 'side' : '';
+    cards.forEach(({ o, card }) => { card.hidden = state.view !== 'side' && state.view !== o.file; });
+    load();
+    fit();
+  };
+
+  const group = (id, items, isOn, pick) => {
+    const box = document.getElementById(id);
+    const buttons = items.map((item) => {
+      const b = el('button', item.name);
+      b.type = 'button';
+      b.addEventListener('click', () => { pick(item); paint(); show(); });
+      box.append(b);
+      return [b, item];
+    });
+    const paint = () => buttons.forEach(([b, item]) => b.setAttribute('aria-pressed', String(isOn(item))));
+    paint();
+  };
+
+  group('screens', data.screens, (s) => s.id === state.screen, (s) => { state.screen = s.id; });
+  group('widths', devices, (d) => d === state.device, (d) => { state.device = d; });
+  group('views', [{ name: '나란히', key: 'side' }, ...data.options.map((o) => ({ name: o.name, key: o.file }))],
+    (v) => v.key === state.view, (v) => { state.view = v.key; });
+
+  if (data.screens.length < 2) document.getElementById('screens').hidden = true;
+  addEventListener('resize', fit);
+  show();
+})();
+</script>
+</body>
+</html>
