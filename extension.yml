@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: ui
   name: "UI 디자인 단계"
-  version: "1.0.0"
+  version: "1.1.0"
   description: "새 화면이 있을 때만 계획 전에 시안을 정하고, 작업에 연결하고, 구현 뒤 비교해 검수한다"
   author: "speckit-ui"
   license: "MIT"
