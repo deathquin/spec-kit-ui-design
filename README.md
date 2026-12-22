@@ -16,7 +16,7 @@
 **새 프로젝트**
 
 ```bash
-specify init 새프로젝트 --integration claude --extension https://github.com/<계정>/speckit-ui/archive/refs/tags/v1.0.0.zip --trust-extension-urls
+specify init 새프로젝트 --integration claude --extension https://github.com/deathquin/speckit-ui/archive/refs/tags/v1.0.0.zip --trust-extension-urls
 ```
 
 Windows에서 PowerShell 스크립트를 쓰려면 `--script ps`를 더한다.
@@ -24,7 +24,7 @@ Windows에서 PowerShell 스크립트를 쓰려면 `--script ps`를 더한다.
 **이미 spec kit을 쓰는 프로젝트**
 
 ```bash
-specify extension add --from https://github.com/<계정>/speckit-ui/archive/refs/tags/v1.0.0.zip
+specify extension add --from https://github.com/deathquin/speckit-ui/archive/refs/tags/v1.0.0.zip
 ```
 
 **설치한 뒤 한 번**
